@@ -4,7 +4,7 @@ const SURPRISE_CMD = "🙈💐";
 const VIDEO_NOTE_URL = "https://github.com/Official-Nethmina/Database/raw/refs/heads/main/video-note-love.mp4";
 
 const REACT_EMOJIS = [
-    "💝", "💘", "💖", "💗", "💓", "💞", "💕", "❤️", "💋", "❤️‍🩹", "🩷"
+    "💝", "💘", "💖", "💗", "💓", "💞", "💕", "❤️", "🩷", "❤️‍🩹", "💋"
 ];
 
 const ART_ROWS = [
@@ -187,9 +187,9 @@ cmd({
         // 7. Symbol art walata passe text tikath row-by-row edit wela add wenawa
         const artBase = `💖 *I  L O V E  Y O U*\n\n${ART_ROWS.join("\n")}`;
         const outroLines = [
-            `> ✨ *𝐈  ♥️  Y O U   M A N I K A ${tagText}* ✨`,
-            `> 🎀 *T R U E  L O V E !* 💖`,
-            `> _© ᴩᴏᴡᴇʀᴇᴅ ʙʏ ɴᴇᴛʜᴍɪɴᴀ ᴏꜰᴄ ᴄᴏᴍᴍᴜɴɪᴛʏ 👨🏻‍💻 ||_`
+            `> ✨ 𝐈  ♥️  Y O U   M A N I K A ${tagText} ✨`,
+            `> 🎀 T R U E  L O V E ! 💖`,
+            `> © ᴩᴏᴡᴇʀᴇᴅ ʙʏ ɴᴇᴛʜᴍɪɴᴀ ᴏꜰᴄ ᴄᴏᴍᴍᴜɴɪᴛʏ 👨🏻‍💻 ||`
         ];
 
         const revealedOutro = [];
@@ -198,8 +198,9 @@ cmd({
             await sleep(800);
 
             const isLast = i === outroLines.length - 1;
-            const separator = revealedOutro.length === 1 ? "\n\n" : "\n";
-            const currentText = `${artBase}${separator}${revealedOutro.join("\n")}`;
+            // WhatsApp edit/blockquote merge wenne nathi wenna double newline + invisible break
+            const outroBlock = revealedOutro.join("\n\n\u200B\n");
+            const currentText = `${artBase}\n\n\u200B\n${outroBlock}`;
 
             await editMsg(conn, from, statusMsg.key, currentText, isLast ? mentions : []);
             await reactCycle(conn, from, statusMsg.key, emojiIdx++);
