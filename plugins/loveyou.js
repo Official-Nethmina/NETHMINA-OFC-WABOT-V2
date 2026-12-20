@@ -4,7 +4,7 @@ const SURPRISE_CMD = "🙈💐";
 const VIDEO_NOTE_URL = "https://github.com/Official-Nethmina/Database/raw/refs/heads/main/video-note-love.mp4";
 
 const REACT_EMOJIS = [
-    "💝", "💘", "💖", "💗", "💓", "💞", "💕", "❤️", "❤️‍🩹", "💋", "🩷"
+    "💝", "💘", "💖", "💗", "💓", "💞", "💕", "❤️", "💋", "❤️‍🩹", "🩷"
 ];
 
 const ART_ROWS = [
@@ -51,13 +51,11 @@ function resolveRawTargetJid(mek, from, isGroup) {
 async function resolvePhoneJidAndLabel(conn, mek, from, isGroup, rawJid) {
     let jid = stripDevice(rawJid || "");
 
-    // 1. Already a normal WhatsApp phone JID
     if (jid.endsWith("@s.whatsapp.net")) {
         const num = jid.split("@")[0];
         return { mentionJid: jid, tagText: `@${num}` };
     }
 
-    // 2. Try Baileys LID mapping repository if present
     if (jid.endsWith("@lid")) {
         try {
             const lidRepo = conn.signalRepository?.lidMapping;
@@ -71,7 +69,6 @@ async function resolvePhoneJidAndLabel(conn, mek, from, isGroup, rawJid) {
             }
         } catch (_) {}
 
-        // 3. Check group metadata participants for matching lid -> jid/phoneNumber
         if (isGroup) {
             try {
                 const meta = await conn.groupMetadata(from);
@@ -87,7 +84,6 @@ async function resolvePhoneJidAndLabel(conn, mek, from, isGroup, rawJid) {
             } catch (_) {}
         }
 
-        // 4. Fallback if WhatsApp only exposes LID (avoid ugly @868687... digits)
         const quotedName =
             mek.message?.extendedTextMessage?.contextInfo?.participantAlt ||
             mek.pushName ||
@@ -167,7 +163,7 @@ cmd({
             "🧡 Connecting to heart...",
             "💖 Installing Love... 10% [▒▒▒░░░░░░░]",
             "💖 Installing Love... 50% [▒▒▒▒▒▒░░░░]",
-            "💖 Installing Love... 99% ▒▒▒▒▒▒▒▒▒▒",
+            "💖 Installing Love... 99% [▒▒▒▒▒▒▒▒▒▒]",
             "💘 Love Installed Successfully!"
         ];
 
@@ -188,17 +184,26 @@ cmd({
             await reactCycle(conn, from, statusMsg.key, emojiIdx++);
         }
 
-        // 7. Final message with resolved mention & footer
-        await sleep(700);
-        const finalText =
-            `💖 *I  L O V E  Y O U*\n\n` +
-            `${ART_ROWS.join("\n")}\n\n` +
-            `✨ \`𝐈  ♥️  Y O U   M A N I K A ${tagText}\` ✨\n` +
-            `> 🎀 *T R U E  L O V E !* 💖\n\n` +
-            `> © ᴩᴏᴡᴇʀᴇᴅ ʙʏ ɴᴇᴛʜᴍɪɴᴀ ᴏꜰᴄ ᴄᴏᴍᴍᴜɴɪᴛʏ 👨🏻‍💻 ||`;
+        // 7. Symbol art walata passe text tikath row-by-row edit wela add wenawa
+        const artBase = `💖 *I  L O V E  Y O U*\n\n${ART_ROWS.join("\n")}`;
+        const outroLines = [
+            `> ✨ *𝐈  ♥️  Y O U   M A N I K A ${tagText}* ✨`,
+            `> 🎀 *T R U E  L O V E !* 💖`,
+            `> _© ᴩᴏᴡᴇʀᴇᴅ ʙʏ ɴᴇᴛʜᴍɪɴᴀ ᴏꜰᴄ ᴄᴏᴍᴍᴜɴɪᴛʏ 👨🏻‍💻 ||_`
+        ];
 
-        await editMsg(conn, from, statusMsg.key, finalText, mentions);
-        await reactCycle(conn, from, statusMsg.key, emojiIdx++);
+        const revealedOutro = [];
+        for (let i = 0; i < outroLines.length; i++) {
+            revealedOutro.push(outroLines[i]);
+            await sleep(800);
+
+            const isLast = i === outroLines.length - 1;
+            const separator = revealedOutro.length === 1 ? "\n\n" : "\n";
+            const currentText = `${artBase}${separator}${revealedOutro.join("\n")}`;
+
+            await editMsg(conn, from, statusMsg.key, currentText, isLast ? mentions : []);
+            await reactCycle(conn, from, statusMsg.key, emojiIdx++);
+        }
     } catch (err) {
         console.error("Love Surprise Plugin Error:", err);
     }
