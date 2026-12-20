@@ -177,7 +177,7 @@ cmd({
         const revealedRows = [];
         for (const row of ART_ROWS) {
             revealedRows.push(row);
-            await sleep(180);
+            await sleep(450);
 
             const artFrame = `💖 I  L O V E  Y O U\n\n${revealedRows.join("\n")}`;
             await editMsg(conn, from, statusMsg.key, artFrame);
