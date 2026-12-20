@@ -153,18 +153,18 @@ cmd({
 
         // 5. Initial editable message
         const statusMsg = await conn.sendMessage(from, {
-            text: "⏳ System Initialization..."
+            text: "*⏳ System Initialization...*"
         });
         await reactCycle(conn, from, statusMsg.key, emojiIdx++);
 
         const loadingSteps = [
-            "🤍 Searching for a special person..",
-            "💛 Target Locked!",
-            "🧡 Connecting to heart...",
-            "💖 Installing Love... 10% [▒▒▒░░░░░░░]",
-            "💖 Installing Love... 50% [▒▒▒▒▒▒░░░░]",
-            "💖 Installing Love... 99% [▒▒▒▒▒▒▒▒▒▒]",
-            "💘 Love Installed Successfully!"
+            "*🤍 Searching for a special person..*",
+            "*💛 Target Locked!*",
+            "*🧡 Connecting to heart...*",
+            "*💖 Installing Love... 10% [▒▒▒░░░░░░░]*",
+            "*💖 Installing Love... 50% [▒▒▒▒▒▒░░░░]*",
+            "*💖 Installing Love... 99% [▒▒▒▒▒▒▒▒▒▒]*",
+            "*💘 Love Installed Successfully!*"
         ];
 
         for (const stepText of loadingSteps) {
@@ -186,24 +186,32 @@ cmd({
 
         // 7. Symbol art walata passe text tikath row-by-row edit wela add wenawa
         const artBase = `💖 *I  L O V E  Y O U*\n\n${ART_ROWS.join("\n")}`;
-        const outroLines = [
-            `> ✨ 𝐈  ♥️  Y O U   M A N I K A ${tagText} ✨`,
-            `> 🎀 T R U E  L O V E ! 💖`,
-            `> © ᴩᴏᴡᴇʀᴇᴅ ʙʏ ɴᴇᴛʜᴍɪɴᴀ ᴏꜰᴄ ᴄᴏᴍᴍᴜɴɪᴛʏ 👨🏻‍💻 ||`
-        ];
+        const gap = "\n\u200B\n";
 
-        const revealedOutro = [];
-        for (let i = 0; i < outroLines.length; i++) {
-            revealedOutro.push(outroLines[i]);
-            await sleep(800);
+        const lineLove = `> *✨ 𝐈  ♥️  Y O U   M A N I K A ${tagText} ✨*`;
+        const lineTrueLove = `> *🎀 T R U E  L O V E ! 💖*`;
+        const lineFooter = `> _© ᴩᴏᴡᴇʀᴇᴅ ʙʏ ɴᴇᴛʜᴍɪɴᴀ ᴏꜰᴄ ᴄᴏᴍᴍᴜɴɪᴛʏ 👨🏻‍💻 ||_`;
 
-            const isLast = i === outroLines.length - 1;
-            // WhatsApp edit/blockquote merge wenne nathi wenna double newline + invisible break
-            const outroBlock = revealedOutro.join("\n\n\u200B\n");
-            const currentText = `${artBase}\n\n\u200B\n${outroBlock}`;
+        // Step 7a: Add love line (with gap after art)
+        await sleep(800);
+        await editMsg(conn, from, statusMsg.key, `${artBase}${gap}${lineLove}`);
+        await reactCycle(conn, from, statusMsg.key, emojiIdx++);
 
-            await editMsg(conn, from, statusMsg.key, currentText, isLast ? mentions : []);
-            await reactCycle(conn, from, statusMsg.key, emojiIdx++);
+        // Step 7b: Add true love line right below (no gap between these two)
+        await sleep(800);
+        await editMsg(conn, from, statusMsg.key, `${artBase}${gap}${lineLove}\n${lineTrueLove}`);
+        await reactCycle(conn, from, statusMsg.key, emojiIdx++);
+
+        // Step 7c: Add footer line (with gap before footer + mentions)
+        await sleep(800);
+        await editMsg(
+            conn,
+            from,
+            statusMsg.key,
+            `${artBase}${gap}${lineLove}\n${lineTrueLove}${gap}${lineFooter}`,
+            mentions
+        );
+        await reactCycle(conn, from, statusMsg.key, emojiIdx++);
         }
     } catch (err) {
         console.error("Love Surprise Plugin Error:", err);
