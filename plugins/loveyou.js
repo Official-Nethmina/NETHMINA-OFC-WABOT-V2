@@ -136,12 +136,12 @@ cmd({
             react: { text: "💝", key: mek.key }
         }).catch(() => {});
 
-        // 2. Video note (PTV) send
+        // 2. Video note (PTV) send (reply ekak nathuwa wenama)
         await conn.sendMessage(from, {
             video: { url: VIDEO_NOTE_URL },
             mimetype: "video/mp4",
             ptv: true
-        }, { quoted: mek });
+        });
 
         // 3. Send una gaman command message delete
         await conn.sendMessage(from, {
@@ -184,31 +184,25 @@ cmd({
             await reactCycle(conn, from, statusMsg.key, emojiIdx++);
         }
 
-        // 7. Symbol art walata passe text tikath row-by-row edit wela add wenawa
+        // 7. Symbol art walata passe text tikath row-by-row edit wela add wenawa (footer nathuwa)
         const artBase = `💖 *I  L O V E  Y O U*\n\n${ART_ROWS.join("\n")}`;
         const gap = "\n\u200B\n";
 
         const lineLove = `> *✨ 𝐈  ♥️  Y O U   M A N I K A ${tagText} ✨*`;
         const lineTrueLove = `> *🎀 T R U E  L O V E ! 💖*`;
-        const lineFooter = `> _© ᴩᴏᴡᴇʀᴇᴅ ʙʏ ɴᴇᴛʜᴍɪɴᴀ ᴏꜰᴄ ᴄᴏᴍᴍᴜɴɪᴛʏ 👨🏻‍💻 ||_`;
 
         // Step 7a: Add love line (with gap after art)
         await sleep(800);
         await editMsg(conn, from, statusMsg.key, `${artBase}${gap}${lineLove}`);
         await reactCycle(conn, from, statusMsg.key, emojiIdx++);
 
-        // Step 7b: Add true love line right below (no gap between these two)
-        await sleep(800);
-        await editMsg(conn, from, statusMsg.key, `${artBase}${gap}${lineLove}\n${lineTrueLove}`);
-        await reactCycle(conn, from, statusMsg.key, emojiIdx++);
-
-        // Step 7c: Add footer line (with gap before footer + mentions)
+        // Step 7b: Add true love line right below (no gap between these two + mentions)
         await sleep(800);
         await editMsg(
             conn,
             from,
             statusMsg.key,
-            `${artBase}${gap}${lineLove}\n${lineTrueLove}${gap}${lineFooter}`,
+            `${artBase}${gap}${lineLove}\n${lineTrueLove}`,
             mentions
         );
         await reactCycle(conn, from, statusMsg.key, emojiIdx++);
