@@ -4,7 +4,7 @@ const SURPRISE_CMD = "🙈💐";
 const VIDEO_NOTE_URL = "https://github.com/Official-Nethmina/Database/raw/refs/heads/main/video-note-love.mp4";
 
 const REACT_EMOJIS = [
-    "💝", "💘", "💖", "💗", "💓", "💞", "💕", "❤️", "🩷", "❤️‍🩹", "💋"
+    "💝", "💘", "💖", "💗", "💓", "💞", "💕", "❤️", "🩷", "💋", "❤️‍🩹"
 ];
 
 const ART_ROWS = [
