@@ -34,14 +34,69 @@ const ART_ROWS = [
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function resolveTargetJid(mek, from, isGroup) {
+function stripDevice(jid = "") {
+    return jid.split(":")[0];
+}
+
+function resolveRawTargetJid(mek, from, isGroup) {
     const ctx = mek.message?.extendedTextMessage?.contextInfo;
-    if (ctx?.participant) return ctx.participant;
+    if (ctx?.participant) return stripDevice(ctx.participant);
     if (Array.isArray(ctx?.mentionedJid) && ctx.mentionedJid.length > 0) {
-        return ctx.mentionedJid[0];
+        return stripDevice(ctx.mentionedJid[0]);
     }
-    if (isGroup) return mek.key.participant || from;
-    return from;
+    if (isGroup) return stripDevice(mek.key.participant || from);
+    return stripDevice(from);
+}
+
+async function resolvePhoneJidAndLabel(conn, mek, from, isGroup, rawJid) {
+    let jid = stripDevice(rawJid || "");
+
+    // 1. Already a normal WhatsApp phone JID
+    if (jid.endsWith("@s.whatsapp.net")) {
+        const num = jid.split("@")[0];
+        return { mentionJid: jid, tagText: `@${num}` };
+    }
+
+    // 2. Try Baileys LID mapping repository if present
+    if (jid.endsWith("@lid")) {
+        try {
+            const lidRepo = conn.signalRepository?.lidMapping;
+            if (lidRepo?.getPNForLID) {
+                const pn = await lidRepo.getPNForLID(jid);
+                if (pn) {
+                    const cleanPn = stripDevice(pn);
+                    const pnJid = cleanPn.includes("@") ? cleanPn : `${cleanPn}@s.whatsapp.net`;
+                    return { mentionJid: pnJid, tagText: `@${pnJid.split("@")[0]}` };
+                }
+            }
+        } catch (_) {}
+
+        // 3. Check group metadata participants for matching lid -> jid/phoneNumber
+        if (isGroup) {
+            try {
+                const meta = await conn.groupMetadata(from);
+                const match = (meta?.participants || []).find(
+                    (p) => stripDevice(p.id) === jid || stripDevice(p.lid || "") === jid
+                );
+                if (match) {
+                    const candidate = stripDevice(match.phoneNumber || match.jid || match.id || "");
+                    if (candidate.endsWith("@s.whatsapp.net")) {
+                        return { mentionJid: candidate, tagText: `@${candidate.split("@")[0]}` };
+                    }
+                }
+            } catch (_) {}
+        }
+
+        // 4. Fallback if WhatsApp only exposes LID (avoid ugly @868687... digits)
+        const quotedName =
+            mek.message?.extendedTextMessage?.contextInfo?.participantAlt ||
+            mek.pushName ||
+            "Love";
+        return { mentionJid: jid, tagText: quotedName };
+    }
+
+    const num = jid.split("@")[0];
+    return { mentionJid: jid, tagText: num ? `@${num}` : "Love" };
 }
 
 async function editMsg(conn, from, targetKey, text, mentions = []) {
@@ -67,9 +122,15 @@ cmd({
 }, async (conn, mek, sms, { from, isOwner, isGroup }) => {
     if (!isOwner) return;
 
-    const targetJid = resolveTargetJid(mek, from, isGroup);
-    const targetNumber = targetJid.split("@")[0].split(":")[0];
-    const mentions = targetJid.endsWith("@s.whatsapp.net") ? [targetJid] : [];
+    const rawTargetJid = resolveRawTargetJid(mek, from, isGroup);
+    const { mentionJid, tagText } = await resolvePhoneJidAndLabel(
+        conn,
+        mek,
+        from,
+        isGroup,
+        rawTargetJid
+    );
+    const mentions = mentionJid ? [mentionJid] : [];
 
     let emojiIdx = 0;
 
@@ -127,12 +188,12 @@ cmd({
             await reactCycle(conn, from, statusMsg.key, emojiIdx++);
         }
 
-        // 7. Final message with username mention & footer
+        // 7. Final message with resolved mention & footer
         await sleep(700);
         const finalText =
             `💖 *I  L O V E  Y O U*\n\n` +
             `${ART_ROWS.join("\n")}\n\n` +
-            `✨ \`𝐈  ♥️  Y O U   M A N I K A @${targetNumber}\` ✨\n` +
+            `✨ \`𝐈  ♥️  Y O U   M A N I K A ${tagText}\` ✨\n` +
             `> 🎀 *T R U E  L O V E !* 💖\n\n` +
             `> © ᴩᴏᴡᴇʀᴇᴅ ʙʏ ɴᴇᴛʜᴍɪɴᴀ ᴏꜰᴄ ᴄᴏᴍᴍᴜɴɪᴛʏ 👨🏻‍💻 ||`;
 
