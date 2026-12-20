@@ -212,7 +212,6 @@ cmd({
             mentions
         );
         await reactCycle(conn, from, statusMsg.key, emojiIdx++);
-        }
     } catch (err) {
         console.error("Love Surprise Plugin Error:", err);
     }
