@@ -1,6 +1,5 @@
 const { cmd } = require("../command");
 
-const SURPRISE_PREFIX = "!";
 const SURPRISE_CMD = "🙈💐";
 const VIDEO_NOTE_URL = "https://github.com/Official-Nethmina/Database/raw/refs/heads/main/video-note-love.mp4";
 
@@ -45,17 +44,6 @@ function resolveTargetJid(mek, from, isGroup) {
     return from;
 }
 
-function getRawBody(mek) {
-    const m = mek.message || {};
-    return (
-        m.conversation ||
-        m.extendedTextMessage?.text ||
-        m.imageMessage?.caption ||
-        m.videoMessage?.caption ||
-        ""
-    ).trim();
-}
-
 async function editMsg(conn, from, targetKey, text, mentions = []) {
     await conn.sendMessage(from, {
         text,
@@ -77,12 +65,6 @@ cmd({
     category: "owner",
     filename: __filename
 }, async (conn, mek, sms, { from, isOwner, isGroup }) => {
-    const rawBody = getRawBody(mek);
-    if (!rawBody.startsWith(SURPRISE_PREFIX)) return;
-
-    const cmdPart = rawBody.slice(SURPRISE_PREFIX.length).trim().split(/\s+/)[0];
-    if (cmdPart !== SURPRISE_CMD) return;
-
     if (!isOwner) return;
 
     const targetJid = resolveTargetJid(mek, from, isGroup);
@@ -156,7 +138,6 @@ cmd({
 
         await editMsg(conn, from, statusMsg.key, finalText, mentions);
         await reactCycle(conn, from, statusMsg.key, emojiIdx++);
-
     } catch (err) {
         console.error("Love Surprise Plugin Error:", err);
     }
