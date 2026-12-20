@@ -26,7 +26,7 @@ app.get("/", (req, res) => res.send("NETHMINA-OFC WA-BOT Running Successfully ðŸ
 app.listen(port, () => console.log(`Server running â†’ http://localhost:${port}`));
 
 // ====================== CONFIG ======================
-const prefix = ".";
+const prefix = "!";
 const ownerNumber = ["94760860835"];
 const credsPath = path.join(__dirname, "/auth_info_baileys/creds.json");
 global.pluginHooks = [];
