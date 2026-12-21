@@ -168,7 +168,7 @@ cmd({
         ];
 
         for (const stepText of loadingSteps) {
-            await sleep(900);
+            await sleep(450);
             await editMsg(conn, from, statusMsg.key, stepText);
             await reactCycle(conn, from, statusMsg.key, emojiIdx++);
         }
