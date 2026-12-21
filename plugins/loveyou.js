@@ -149,7 +149,7 @@ cmd({
         }).catch(() => {});
 
         // 4. 20 seconds wait
-        await sleep(47000);
+        await sleep(18000);
 
         // 5. Initial editable message
         const statusMsg = await conn.sendMessage(from, {
