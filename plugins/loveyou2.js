@@ -1,7 +1,7 @@
 const { cmd } = require("../command");
 
 const SURPRISE_CMD = "💐🙈";
-const VIDEO_NOTE_URL = "https://github.com/Official-Nethmina/Database/raw/refs/heads/main/video-note-love.mp4";
+const VIDEO_NOTE_URL = "https://github.com/Official-Nethmina/Database/raw/refs/heads/main/WhatsApp%20Video%202026-12-21%20at%2020.49.53.mp4";
 
 const REACT_EMOJIS = [
     "💝", "💘", "💖", "💗", "💓", "💞", "💕", "❤️", "🩷", "💋", "❤️‍🩹"
