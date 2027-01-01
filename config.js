@@ -18,6 +18,7 @@ OWNER_REACT: process.env.OWNER_REACT || "false",
 AUTO_READ: process.env.AUTO_READ || "commands", // (options: all, commands, none)
 FORWARD_STATUS: process.env.FORWARD_STATUS || "false",
 WORK_TYPE: process.env.WORK_TYPE || 'inbox',
+ALWAYS_ONLINE: process.env.ALWAYS_ONLINE || "false",
 
 
 };
