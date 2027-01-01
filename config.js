@@ -19,6 +19,6 @@ AUTO_READ: process.env.AUTO_READ || "commands", // (options: all, commands, none
 FORWARD_STATUS: process.env.FORWARD_STATUS || "false",
 WORK_TYPE: process.env.WORK_TYPE || 'inbox',
 ALWAYS_ONLINE: process.env.ALWAYS_ONLINE || "false",
-
+AUTO_VOICE: process.env.AUTO_VOICE || "false", // default on වෙලා තියෙන්න
 
 };
