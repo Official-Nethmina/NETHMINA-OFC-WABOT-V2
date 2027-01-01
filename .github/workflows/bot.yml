@@ -1,1 +1,73 @@
+name: NETHMINA-OFC NY-2027 Bot 24/7
 
+on:
+  push:
+    branches:
+      - main
+  schedule:
+    # Backup cron every 5 hours in case a run is interrupted
+    - cron: '0 */5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  run-bot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install FFmpeg & System Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Install Node Dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Restore Persistent Greeting Database
+        run: |
+          if [ ! -f ny2027_db.json ]; then
+            echo '{}' > ny2027_db.json
+          fi
+
+      - name: Start Bot (Runs for 5h 35m per cycle)
+        env:
+          SESSION_ID: ${{ secrets.SESSION_ID }}
+          OWNER_NUMBER: ${{ secrets.OWNER_NUMBER }}
+          PREFIX: ${{ secrets.PREFIX }}
+          ALWAYS_ONLINE: ${{ secrets.ALWAYS_ONLINE }}
+          AUTO_VOICE: ${{ secrets.AUTO_VOICE }}
+          WORK_TYPE: ${{ secrets.WORK_TYPE }}
+          AUTO_STATUS_SEEN: ${{ secrets.AUTO_STATUS_SEEN }}
+          AUTO_STATUS_REACT: ${{ secrets.AUTO_STATUS_REACT }}
+          OWNER_REACT: ${{ secrets.OWNER_REACT }}
+          PORT: 8000
+        run: |
+          timeout -k 10s 20100s npm start || true
+
+      - name: Save Greeting Database (Anti-Spam & Stats Sync)
+        if: always()
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add ny2027_db.json
+          git diff --staged --quiet || (git commit -m "chore: auto-save NY2027 greeting db & stats [skip ci]" && git push)
+
+      - name: Auto-Trigger Next 24/7 Cycle Immediately
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh workflow run bot.yml --ref main
