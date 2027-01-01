@@ -5,17 +5,13 @@ on:
     branches:
       - main
   schedule:
-    # Runs every 5 hours 45 minutes to seamlessly hand over before the 6-hour limit
-    - cron: '15 */5 * * *'
+    # Backup cron every 5 hours in case a run is interrupted
+    - cron: '0 */5 * * *'
   workflow_dispatch:
-
-# Cancel any older running instance when a new one starts
-concurrency:
-  group: nethmina-wabot-247
-  cancel-in-progress: true
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   run-bot:
@@ -46,19 +42,20 @@ jobs:
             echo '{}' > ny2027_db.json
           fi
 
-      - name: Start Bot (Runs for 5h 40m per cycle)
+      - name: Start Bot (Runs for 5h 35m per cycle)
         env:
           SESSION_ID: ${{ secrets.SESSION_ID }}
           OWNER_NUMBER: ${{ secrets.OWNER_NUMBER }}
           PREFIX: ${{ secrets.PREFIX }}
           ALWAYS_ONLINE: ${{ secrets.ALWAYS_ONLINE }}
+          AUTO_VOICE: ${{ secrets.AUTO_VOICE }}
           WORK_TYPE: ${{ secrets.WORK_TYPE }}
           AUTO_STATUS_SEEN: ${{ secrets.AUTO_STATUS_SEEN }}
           AUTO_STATUS_REACT: ${{ secrets.AUTO_STATUS_REACT }}
           OWNER_REACT: ${{ secrets.OWNER_REACT }}
           PORT: 8000
         run: |
-          timeout -k 10s 20400s npm start || true
+          timeout -k 10s 20100s npm start || true
 
       - name: Save Greeting Database (Anti-Spam & Stats Sync)
         if: always()
@@ -67,3 +64,10 @@ jobs:
           git config --local user.name "github-actions[bot]"
           git add ny2027_db.json
           git diff --staged --quiet || (git commit -m "chore: auto-save NY2027 greeting db & stats [skip ci]" && git push)
+
+      - name: Auto-Trigger Next 24/7 Cycle Immediately
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh workflow run bot.yml --ref main
