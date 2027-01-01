@@ -169,6 +169,7 @@ async function connectToWA() {
       if (!mek.message) continue;
 
       const from = mek.key.remoteJid;
+      if (!from) continue;
 
       // Keep presence synced with Always Online setting
       if (getAlwaysOnlineStatus()) {
@@ -205,10 +206,13 @@ async function connectToWA() {
       const sender = isStatus ? (mek.key.participant || from) : (mek.key.fromMe ? botNumber : (mek.key.participant || from));
       const senderNumber = sender.split("@")[0];
 
-      const body = type === "conversation" ? mek.message.conversation :
-                   type === "extendedTextMessage" ? mek.message.extendedTextMessage.text :
-                   type === "imageMessage" ? mek.message.imageMessage.caption :
-                   type === "videoMessage" ? mek.message.videoMessage.caption : "";
+      // Safe string extraction (prevents null/undefined startsWith TypeError)
+      const body = String(
+        (type === "conversation" ? mek.message.conversation :
+        type === "extendedTextMessage" ? mek.message.extendedTextMessage?.text :
+        type === "imageMessage" ? mek.message.imageMessage?.caption :
+        type === "videoMessage" ? mek.message.videoMessage?.caption : "") || ""
+      );
 
       const isOwner = ownerNumber.includes(senderNumber) || mek.key.fromMe;
       const isGroup = from.endsWith("@g.us");
@@ -262,7 +266,7 @@ async function connectToWA() {
           const mentionTag = `@${sender.split("@")[0]}`;
 
           if (type === "extendedTextMessage") {
-            const statusText = mek.message.extendedTextMessage.text || "";
+            const statusText = mek.message.extendedTextMessage?.text || "";
             if (statusText.trim()) {
               await nethmina.sendMessage(targetNumber, {
                 text: `📝 *Text Status Forwarded*\n\n👤 *From:* ${pushName} ( ${mentionTag} )\n\n${statusText}`,
@@ -291,7 +295,7 @@ async function connectToWA() {
 
       // --- [AUTO READ MESSAGES SYSTEM] ---
       try {
-        const isCmdMsg = body.startsWith(prefix);
+        const isCmdMsg = typeof body === "string" && body.startsWith(prefix);
         const currentAutoRead = (config.AUTO_READ || "commands").toLowerCase();
 
         if (currentAutoRead === "all") {
@@ -311,7 +315,7 @@ async function connectToWA() {
       }
 
       // --- [COMMAND HANDLING] ---
-      const isCmd = body.startsWith(prefix);
+      const isCmd = typeof body === "string" && body.startsWith(prefix);
       const commandName = isCmd ? body.slice(prefix.length).trim().split(" ")[0].toLowerCase() : "";
       const args = body.trim().split(/ +/).slice(1);
       const q = args.join(" ");
