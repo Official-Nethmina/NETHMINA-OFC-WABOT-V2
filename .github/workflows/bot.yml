@@ -13,6 +13,13 @@ permissions:
   contents: write
   actions: write
 
+# Safety Guard:
+# - Code push කරද්දී පරණ run එක auto-cancel වෙනවා (instances 2ක් එකට run වෙන්නේ නෑ)
+# - Self-trigger (workflow_dispatch) වෙද්දී unique run_id නිසා තමන්වම cancel කරගන්නේ නෑ
+concurrency:
+  group: nethmina-bot-${{ github.event_name == 'workflow_dispatch' && github.run_id || 'main-branch' }}
+  cancel-in-progress: true
+
 jobs:
   run-bot:
     runs-on: ubuntu-latest
