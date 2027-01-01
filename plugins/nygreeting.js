@@ -1,5 +1,6 @@
 const { cmd } = require('../command');
 const config = require('../config');
+const axios = require('axios');
 const fs = require('fs');
 const path = require('path');
 
@@ -37,8 +38,7 @@ function loadDB() {
             return { ...DEFAULT_DB };
         }
         const parsed = JSON.parse(raw);
-        // Merge with DEFAULT_DB so missing keys (like empty {} from workflow) never crash
-        const merged = {
+        return {
             ...DEFAULT_DB,
             ...parsed,
             enabled: typeof parsed.enabled === 'boolean' ? parsed.enabled : DEFAULT_DB.enabled,
@@ -50,7 +50,6 @@ function loadDB() {
             greetingsSentCount: Number(parsed.greetingsSentCount) || 0,
             greetedUsers: Array.isArray(parsed.greetedUsers) ? parsed.greetedUsers : []
         };
-        return merged;
     } catch (e) {
         fs.writeFileSync(DB_PATH, JSON.stringify(DEFAULT_DB, null, 2));
         return { ...DEFAULT_DB };
@@ -59,6 +58,20 @@ function loadDB() {
 
 function saveDB(data) {
     fs.writeFileSync(DB_PATH, JSON.stringify(data, null, 2));
+}
+
+// Helper: Download media as Buffer using axios (bypasses Baileys undici SocketError & follows GitHub redirects)
+async function downloadBuffer(url) {
+    const res = await axios.get(url, {
+        responseType: 'arraybuffer',
+        timeout: 30000,
+        maxRedirects: 10,
+        headers: {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+            'Accept': '*/*'
+        }
+    });
+    return Buffer.from(res.data);
 }
 
 // Anti-Spam Lock
@@ -134,31 +147,36 @@ async function onMessage(conn, mek) {
                 react: { text: '🎉', key: mek.key }
             });
 
-            // 1. පළමුව Video Note (PTV) එක නිකන්ම යවනවා (Unquoted)
+            // 1. පළමුව Video Note (PTV) එක Buffer එකක් විදියට download කරලා නිකන්ම යවනවා (Unquoted)
             if (db.videoNoteUrl) {
-                await conn.sendPresenceUpdate('recording', from);
-                await new Promise(resolve => setTimeout(resolve, 1200));
-
-                await conn.sendMessage(from, {
-                    video: { url: db.videoNoteUrl },
-                    mimetype: 'video/mp4',
-                    ptv: true
-                });
+                try {
+                    await conn.sendPresenceUpdate('recording', from);
+                    const vidBuffer = await downloadBuffer(db.videoNoteUrl);
+                    await conn.sendMessage(from, {
+                        video: vidBuffer,
+                        mimetype: 'video/mp4',
+                        ptv: true
+                    });
+                } catch (vidErr) {
+                    console.error('NY Video Note Download/Send Error:', vidErr.message);
+                }
             }
 
             // Typing indicator + delay
             await conn.sendPresenceUpdate('composing', from);
-            await new Promise(resolve => setTimeout(resolve, 1500));
+            await new Promise(resolve => setTimeout(resolve, 1200));
 
-            // 2. දෙවනුව Sender name replacement + Image + Caption (Reply/Quote කරලා යවනවා)
+            // 2. දෙවනුව Sender name replacement + Image Buffer + Caption (Reply/Quote කරලා යවනවා)
             const senderName = mek.pushName || "Friend";
             const safeTemplate = String(db.greetingText || DEFAULT_DB.greetingText);
             const finalCaption = safeTemplate
                 .replace(/{name}/gi, senderName)
                 .replace(/{sendername}/gi, senderName);
 
+            const imgBuffer = await downloadBuffer(db.imageUrl || DEFAULT_DB.imageUrl);
+
             const sentMsg = await conn.sendMessage(from, {
-                image: { url: db.imageUrl || DEFAULT_DB.imageUrl },
+                image: imgBuffer,
                 caption: finalCaption
             }, { quoted: mek });
 
@@ -351,20 +369,26 @@ cmd({
         .replace(/{name}/gi, sampleName)
         .replace(/{sendername}/gi, sampleName);
 
-    // 1. Video Note preview (unquoted)
-    if (db.videoNoteUrl) {
-        await nethmina.sendMessage(from, {
-            video: { url: db.videoNoteUrl },
-            mimetype: 'video/mp4',
-            ptv: true
-        });
-    }
+    try {
+        // 1. Video Note preview (unquoted)
+        if (db.videoNoteUrl) {
+            const vidBuffer = await downloadBuffer(db.videoNoteUrl);
+            await nethmina.sendMessage(from, {
+                video: vidBuffer,
+                mimetype: 'video/mp4',
+                ptv: true
+            });
+        }
 
-    // 2. Image + Greeting message preview (quoted)
-    await nethmina.sendMessage(from, {
-        image: { url: db.imageUrl || DEFAULT_DB.imageUrl },
-        caption: `🔍 *[GREETING PREVIEW]*\n\n${previewCaption}`
-    }, { quoted: mek });
+        // 2. Image + Greeting message preview (quoted)
+        const imgBuffer = await downloadBuffer(db.imageUrl || DEFAULT_DB.imageUrl);
+        await nethmina.sendMessage(from, {
+            image: imgBuffer,
+            caption: `🔍 *[GREETING PREVIEW]*\n\n${previewCaption}`
+        }, { quoted: mek });
+    } catch (err) {
+        reply(`❌ Preview error: ${err.message}`);
+    }
 });
 
 // Command 7: Live Stats (.nystats)
