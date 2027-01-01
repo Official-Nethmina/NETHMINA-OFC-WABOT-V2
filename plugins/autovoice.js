@@ -4,9 +4,29 @@ const path = require('path');
 const axios = require('axios');
 const os = require('os');
 const ffmpegPath = require('ffmpeg-static');
+const config = require('../config');
+const { cmd } = require('../command');
 
 const processedMessages = new Set();
 const offChatsFile = path.join(__dirname, '../lib/off_voices.json');
+const stateFile = path.join(__dirname, '../lib/autovoice_state.json');
+
+// Default config එකෙන් හෝ command එකෙන් save කරපු state එක කියවීම
+function isAutoVoiceEnabled() {
+    try {
+        if (fs.existsSync(stateFile)) {
+            const data = JSON.parse(fs.readFileSync(stateFile, 'utf-8'));
+            if (typeof data.enabled === 'boolean') return data.enabled;
+        }
+    } catch (e) {}
+    return String(config.AUTO_VOICE || 'true').toLowerCase() === 'true';
+}
+
+function setAutoVoiceEnabled(status) {
+    const dir = path.dirname(stateFile);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(stateFile, JSON.stringify({ enabled: Boolean(status) }, null, 2));
+}
 
 const voiceData = {
     "nethmina,bro,brh,mchn,hey there,hello": "https://mp3tourl.com/audio/1778259922627-93e04ee7-bf64-4f07-9668-832bc05a0d3e.mp3",
@@ -45,22 +65,51 @@ const convertToOpus = (input, output) => {
     });
 };
 
+// ==========================================
+// OWNER COMMAND: .autovoice on / off
+// ==========================================
+cmd({
+    pattern: "autovoice",
+    alias: ["avoice"],
+    desc: "Turn Auto Voice Send On or Off",
+    category: "owner",
+    filename: __filename
+}, async (nethmina, mek, m, { q, reply, isOwner }) => {
+    if (!isOwner) return reply("❌ මෙම command එක භාවිතා කළ හැක්කේ Bot Owner හට පමණි.");
+    const prefix = config.PREFIX || '.';
+    const action = (q || '').trim().toLowerCase();
+
+    if (action === 'on') {
+        setAutoVoiceEnabled(true);
+        return reply('🟢 *Auto Voice: ON*\nදැන් keywords වලට auto voice notes send වෙනවා.');
+    } else if (action === 'off') {
+        setAutoVoiceEnabled(false);
+        return reply('🔴 *Auto Voice: OFF*\nදැන් auto voice notes send වීම නවතා ඇත.');
+    } else {
+        const current = isAutoVoiceEnabled();
+        return reply(`🎙️ *Auto Voice Status:* ${current ? '🟢 ON' : '🔴 OFF'}\n\nභාවිතය:\n• *${prefix}autovoice on*\n• *${prefix}autovoice off*`);
+    }
+});
+
 module.exports = {
     onMessage: async (conn, mek) => {
         try {
             if (!mek.message) return;
+
+            // --- [GLOBAL AUTO-VOICE ON/OFF CHECK] ---
+            if (!isAutoVoiceEnabled()) return;
+
             const from = mek.key.remoteJid;
             const isGroup = from.endsWith('@g.us');
             const isMe = mek.key.fromMe;
             
             // --- [MODE CHECK LOGIC] ---
-            const config = require("../config");
             const currentWorkType = (global.workType || config.WORK_TYPE || "all").toLowerCase();
 
             if (currentWorkType === "inbox" && isGroup && !isMe) return; // Inbox mode නම් ගෲප් වලට යැවීම නවත්වයි
             if (currentWorkType === "private" && !isMe) return; // Private mode නම් ඔනර්ට විතරයි
 
-            // --- [අලුතින් දැමූ OFF CHECK LOGIC] ---
+            // --- [OFF CHECK LOGIC] ---
             if (fs.existsSync(offChatsFile)) {
                 const offChats = JSON.parse(fs.readFileSync(offChatsFile));
                 if (offChats.includes(from)) return;
