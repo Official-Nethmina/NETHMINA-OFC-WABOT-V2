@@ -1,4 +1,4 @@
-const { cmd } = require('../command');
+/*const { cmd } = require('../command');
 const axios = require('axios');
 
 // Auto-wish On/Off තත්ත්වය (Default: true)
@@ -130,3 +130,4 @@ cmd({
         return conn.sendMessage(from, { text: "❌ Invalid input! Use `.autowish on` or `.autowish off`" }, { quoted: mek });
     }
 });
+*/
