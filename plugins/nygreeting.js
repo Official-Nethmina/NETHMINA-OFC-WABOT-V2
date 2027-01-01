@@ -11,7 +11,7 @@ const DEFAULT_DB = {
     enabled: true,
     alwaysOnline: String(config.ALWAYS_ONLINE).toLowerCase() === 'true',
     videoNoteUrl: "https://github.com/Official-Nethmina/Database/raw/refs/heads/main/WhatsApp%20Video%202027-01-01%20at%2008.22.49.mp4",
-    imageUrl: "https://pomf2.lain.la/f/edkkpe65.jpg",
+    imageUrl: "https://pomf2.lain.la/f/gs1hrvbg.jpg",
     greetingText: `✨🎆 *සුභ නව වසරක් වේවා 2027!* 🎆✨
 🎉 *Happy New Year 2027, {name}!* 🎉
 
