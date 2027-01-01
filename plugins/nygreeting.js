@@ -11,7 +11,7 @@ const DEFAULT_DB = {
     enabled: true,
     alwaysOnline: String(config.ALWAYS_ONLINE).toLowerCase() === 'true',
     videoNoteUrl: "https://github.com/Official-Nethmina/Database/raw/refs/heads/main/WhatsApp%20Video%202027-01-01%20at%2008.22.49.mp4",
-    imageUrl: "https://pomf2.lain.la/f/gs1hrvbg.jpg",
+    imageUrl: "https://pomf2.lain.la/f/edkkpe65.jpg",
     greetingText: `✨🎆 *සුභ නව වසරක් වේවා 2027!* 🎆✨
 🎉 *Happy New Year 2027, {name}!* 🎉
 
@@ -31,15 +31,28 @@ function loadDB() {
             fs.writeFileSync(DB_PATH, JSON.stringify(DEFAULT_DB, null, 2));
             return { ...DEFAULT_DB };
         }
-        const parsed = JSON.parse(fs.readFileSync(DB_PATH, 'utf-8'));
-        if (typeof parsed.alwaysOnline === 'undefined') {
-            parsed.alwaysOnline = DEFAULT_DB.alwaysOnline;
+        const raw = fs.readFileSync(DB_PATH, 'utf-8').trim();
+        if (!raw) {
+            fs.writeFileSync(DB_PATH, JSON.stringify(DEFAULT_DB, null, 2));
+            return { ...DEFAULT_DB };
         }
-        if (!parsed.videoNoteUrl) {
-            parsed.videoNoteUrl = DEFAULT_DB.videoNoteUrl;
-        }
-        return parsed;
+        const parsed = JSON.parse(raw);
+        // Merge with DEFAULT_DB so missing keys (like empty {} from workflow) never crash
+        const merged = {
+            ...DEFAULT_DB,
+            ...parsed,
+            enabled: typeof parsed.enabled === 'boolean' ? parsed.enabled : DEFAULT_DB.enabled,
+            alwaysOnline: typeof parsed.alwaysOnline === 'boolean' ? parsed.alwaysOnline : DEFAULT_DB.alwaysOnline,
+            videoNoteUrl: parsed.videoNoteUrl || DEFAULT_DB.videoNoteUrl,
+            imageUrl: parsed.imageUrl || DEFAULT_DB.imageUrl,
+            greetingText: parsed.greetingText || DEFAULT_DB.greetingText,
+            wishReceivedCount: Number(parsed.wishReceivedCount) || 0,
+            greetingsSentCount: Number(parsed.greetingsSentCount) || 0,
+            greetedUsers: Array.isArray(parsed.greetedUsers) ? parsed.greetedUsers : []
+        };
+        return merged;
     } catch (e) {
+        fs.writeFileSync(DB_PATH, JSON.stringify(DEFAULT_DB, null, 2));
         return { ...DEFAULT_DB };
     }
 }
@@ -81,11 +94,12 @@ async function onMessage(conn, mek) {
 
         // Extract Message Body
         const msgType = Object.keys(mek.message)[0];
-        const body =
-            msgType === 'conversation' ? mek.message.conversation :
-            msgType === 'extendedTextMessage' ? mek.message.extendedTextMessage.text :
-            msgType === 'imageMessage' ? mek.message.imageMessage.caption :
-            msgType === 'videoMessage' ? mek.message.videoMessage.caption : '';
+        const body = String(
+            (msgType === 'conversation' ? mek.message.conversation :
+            msgType === 'extendedTextMessage' ? mek.message.extendedTextMessage?.text :
+            msgType === 'imageMessage' ? mek.message.imageMessage?.caption :
+            msgType === 'videoMessage' ? mek.message.videoMessage?.caption : '') || ''
+        );
 
         if (!body) return;
 
@@ -120,15 +134,15 @@ async function onMessage(conn, mek) {
                 react: { text: '🎉', key: mek.key }
             });
 
-            // 1. පළමුව Video Note (PTV) එක නිකන්ම යවනවා (Quote/Reply කරන්නේ නැතුව)
+            // 1. පළමුව Video Note (PTV) එක නිකන්ම යවනවා (Unquoted)
             if (db.videoNoteUrl) {
                 await conn.sendPresenceUpdate('recording', from);
                 await new Promise(resolve => setTimeout(resolve, 1200));
 
                 await conn.sendMessage(from, {
                     video: { url: db.videoNoteUrl },
-                    ptv: true,
-                    mimetype: 'video/mp4'
+                    mimetype: 'video/mp4',
+                    ptv: true
                 });
             }
 
@@ -138,12 +152,13 @@ async function onMessage(conn, mek) {
 
             // 2. දෙවනුව Sender name replacement + Image + Caption (Reply/Quote කරලා යවනවා)
             const senderName = mek.pushName || "Friend";
-            const finalCaption = db.greetingText
+            const safeTemplate = String(db.greetingText || DEFAULT_DB.greetingText);
+            const finalCaption = safeTemplate
                 .replace(/{name}/gi, senderName)
                 .replace(/{sendername}/gi, senderName);
 
             const sentMsg = await conn.sendMessage(from, {
-                image: { url: db.imageUrl },
+                image: { url: db.imageUrl || DEFAULT_DB.imageUrl },
                 caption: finalCaption
             }, { quoted: mek });
 
@@ -331,7 +346,8 @@ cmd({
     if (!isOwner) return reply("❌ මෙම command එක භාවිතා කළ හැක්කේ Bot Owner හට පමණි.");
     const db = loadDB();
     const sampleName = mek.pushName || "Nethmina";
-    const previewCaption = db.greetingText
+    const safeTemplate = String(db.greetingText || DEFAULT_DB.greetingText);
+    const previewCaption = safeTemplate
         .replace(/{name}/gi, sampleName)
         .replace(/{sendername}/gi, sampleName);
 
@@ -339,14 +355,14 @@ cmd({
     if (db.videoNoteUrl) {
         await nethmina.sendMessage(from, {
             video: { url: db.videoNoteUrl },
-            ptv: true,
-            mimetype: 'video/mp4'
+            mimetype: 'video/mp4',
+            ptv: true
         });
     }
 
     // 2. Image + Greeting message preview (quoted)
     await nethmina.sendMessage(from, {
-        image: { url: db.imageUrl },
+        image: { url: db.imageUrl || DEFAULT_DB.imageUrl },
         caption: `🔍 *[GREETING PREVIEW]*\n\n${previewCaption}`
     }, { quoted: mek });
 });
